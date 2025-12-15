@@ -1,8 +1,10 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login.tsx";
 import Register from "./pages/Register.tsx";
-import Tasks from "./pages/Tasks.tsx";
-import type { JSX } from "react";
+import Feed from "./pages/Feed.tsx"; 
+import type { JSX } from "react"
+import AppLayout from "./AppLayout.tsx";
+
 
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const token = localStorage.getItem("token");
@@ -16,10 +18,12 @@ export default function App() {
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route
-          path="/tasks"
+          path="/task"
           element={
             <ProtectedRoute>
-              <Tasks />
+              <AppLayout>
+              <Feed />
+              </AppLayout>
             </ProtectedRoute>
           }
         />

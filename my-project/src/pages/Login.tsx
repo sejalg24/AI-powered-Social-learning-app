@@ -17,7 +17,7 @@ export default function Login() {
     try {
       const res = await api.post("/login", form);
       localStorage.setItem("token", res.data.access_token);
-      nav("/tasks");
+      nav("/task");
     } catch {
       alert("Invalid credentials");
     }
