@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from auth.auth import *
 from fastapi.security import OAuth2PasswordRequestForm
 from crud.comment import *
+from typing import Optional
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto") 
@@ -29,13 +30,21 @@ def serialize_task(task) -> dict:
 def get_all_ownertask(owner : str):
     return [serialize_task(task) for task in task_collection.find({"owner" : owner})]
 
-def get_all_task():
-    return [serialize_task(task) for task in task_collection.find()]
+def get_all_task(search: Optional[str] = None, skip: int = 0, limit: int = 10):
+    query = {}
+    if search:
+        query = {"$text": {"$search": search}}  # search in question.text
+
+    cursor = task_collection.find(query).skip(skip).limit(limit)
+    return [serialize_task(task) for task in cursor]
+
 
 def get_task(task_id : str):
     task = task_collection.find_one({"_id" : ObjectId(task_id)})
     return serialize_task(task) if task else None
 
+def get_user_task(user_name:str):
+    return [serialize_task(task) for task in task_collection.find({"owner" : user_name})]
 
 def mock_ai_answer(content: str):
     if not content:
@@ -61,11 +70,29 @@ def delete_task(task_id : str):
 def hash_password(password : str):
     return pwd_context.hash(password[:72])
 
-def serialize_user(user) ->dict:
-    return{
-        "name" : user["name"],
-        "email" : user["email"],
+def user_serializer(user: dict) -> dict:
+    return {
+        "id": str(user["_id"]),
+        "name": user.get("name"),
+        "email": user.get("email"),
+        "followers": user.get("followers", []),
+        "following": user.get("following", [])
     }
+
+def search_users_by_query(q: str, skip: int = 0, limit: int = 10) -> list[dict]:
+    cursor = (
+        user_collection.find({"username": {"$regex": q, "$options": "i"}})
+        .skip(skip)
+        .limit(limit)
+    )
+    return [user_serializer(user) for user in cursor]
+
+def get_my_user(user_name:str):
+    user= user_collection.find_one({"name" : user_name})
+    if user:
+        return user_serializer(user)
+    return None
+
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
@@ -81,17 +108,23 @@ def get_user(new_user : OAuth2PasswordRequestForm):
     )
     return Token(access_token=access_token, token_type="bearer")
 
-def create_user(new_user : User):
-  
-    new_user.password = hash_password(new_user.password)
-    user = user_collection.insert_one(new_user.dict())
+def create_user(new_user : dict):
+    new_user["password"] = hash_password(new_user["password"])
+    user = user_collection.insert_one(new_user)
     inserted_user = user_collection.find_one({"_id": user.inserted_id})
-    return {"name": inserted_user["name"], "email": inserted_user["email"]}
+    return user_serializer(inserted_user)
 
 
 def mock_ai_answer(content: str):
     if not content:
         return "Mock AI could not generate an answer."
     return f"Mock AI Answer: Fake response for — '{content[:50]}'"
+
+def search_users_by_query(query: str, skip: int = 0, limit: int = 10):
+    results = user_collection.find(
+        {"name": {"$regex": query, "$options": "i"}}  # case-insensitive search
+    ).skip(skip).limit(limit)
+
+    return [user_serializer(user) for user in results]
 
 

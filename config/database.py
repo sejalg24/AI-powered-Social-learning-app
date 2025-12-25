@@ -13,3 +13,8 @@ db = client["taskdb"]
 
 task_collection = db["tasks"]
 user_collection = db["user"]
+
+# Create a text index on the nested field
+task_collection.create_index([("text", "text")])
+
+user_collection.create_index("username")

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Query
 from bson import ObjectId
 from fastapi import APIRouter, Form, File, UploadFile, Depends
 from typing import Annotated, List
@@ -17,12 +17,16 @@ router = APIRouter(prefix= "/task" ,tags= ["Tasks"])
 
 
 @router.get("/user", response_model = List[TaskResponse])
-def read_user_tasks(current_user: Annotated[TokenData, Depends(get_current_user)]):
+def read_owner_tasks(current_user: Annotated[TokenData, Depends(get_current_user)]):
     return get_all_ownertask(current_user.name)
 
 @router.get("/", response_model = List[TaskResponse])
-def read_tasks(current_user: Annotated[TokenData, Depends(get_current_user)]):
-    return get_all_task()
+def read_tasks(current_user: Annotated[TokenData, Depends(get_current_user)], search: Optional[str] = Query(None), skip: int = 0,limit: int = 10):
+    return get_all_task(search=search, skip=skip, limit=limit)
+
+@router.get("/user/{user_name}", response_model = List[TaskResponse])
+def read_user_tasks(user_name:str, current_user: Annotated[TokenData, Depends(get_current_user)]):
+    return get_user_task(user_name)
 
 @router.get("/{task_id}", response_model = TaskResponse)
 def read_task(task_id : str, current_user : Annotated[TokenData, Depends(get_current_user)]):

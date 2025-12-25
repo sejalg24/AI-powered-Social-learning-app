@@ -42,11 +42,18 @@ class User(BaseModel):
       name : str
       email : str
       password : str
-
+     
 class showUser(BaseModel):
+      id: str
       name: str
       email : str
+      followers: List[str] = []   
+      following: List[str] = [] 
       
+class FollowResponse(BaseModel):
+    following: List[str]=[]
+    followers: List[str]=[]
+     
 class Token(BaseModel):
       access_token : str
       token_type : str

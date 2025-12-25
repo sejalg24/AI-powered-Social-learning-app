@@ -11,13 +11,13 @@ export default function Login() {
     e.preventDefault();
 
     const form = new FormData();
-    form.append("username", username);   // OAuth2 requires "username"
+    form.append("username", username);  
     form.append("password", password);
 
     try {
       const res = await api.post("/login", form);
       localStorage.setItem("token", res.data.access_token);
-      nav("/task");
+      nav("/home");
     } catch {
       alert("Invalid credentials");
     }
