@@ -9,6 +9,15 @@ from auth.oauth import get_current_user, TokenData
 from typing import Optional
 import shutil
 import os
+import redis;
+
+
+redis_client = redis.Redis(
+    host="localhost",
+    port=6379,
+    db=0,
+    decode_responses=True
+)
 
 os.makedirs("uploads/images", exist_ok=True)
 os.makedirs("uploads/videos", exist_ok=True)
@@ -67,7 +76,7 @@ async def create_tasks(
         "image_url": image_url,
         "video_url": video_url,
         "owner": current_user.name,
-        "ai_answer": mock_ai_answer(text),
+        "ai_answer": ai_answer(text),
         "created_at": datetime.now().isoformat(),
         "upvotes": 0,
         "comments": []
@@ -88,7 +97,7 @@ def update_comments(task_id:str, comment: CommentCreate,current_user: Annotated[
         "_id" : ObjectId(),
         "user_id": current_user.name,   
         "content": comment.content,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.utcnow().isoformat(),
         "replies": [],
     }
     updated = update_comment(task_id,new_comment)
@@ -101,7 +110,7 @@ def update_replies(task_id:str, comment_id:str, reply: ReplyCreate,current_user:
     new_reply = {
         "user_id": current_user.name,   
         "reply": reply.reply,
-        "created_at": datetime.utcnow(),
+        "created_at": datetime.utcnow().isoformat(),
     }
     updated = update_reply(task_id,comment_id,new_reply)
     if not updated:

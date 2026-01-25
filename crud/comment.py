@@ -9,7 +9,7 @@ def serialize_comment(comment: dict) -> dict:
         "content": comment.get("content", ""),
         "created_at": comment.get("created_at") 
                       if isinstance(comment.get("created_at"), datetime) 
-                      else datetime.utcnow(),
+                      else datetime.utcnow().isoformat(),
         "replies": [serialize_reply(r) for r in comment.get("replies", [])],
     }
  
@@ -17,7 +17,7 @@ def serialize_reply(reply: dict) -> dict:
     return {
         "user_id": reply.get("user_id"),
         "reply": reply.get("reply"),
-        "created_at":reply["created_at"] if isinstance(reply["created_at"], datetime) else datetime.utcnow()
+        "created_at":reply["created_at"] if isinstance(reply["created_at"], datetime) else datetime.utcnow().isoformat(),
     }
 
 

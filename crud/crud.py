@@ -8,6 +8,8 @@ from auth.auth import *
 from fastapi.security import OAuth2PasswordRequestForm
 from crud.comment import *
 from typing import Optional
+
+
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto") 
@@ -22,7 +24,9 @@ def serialize_task(task) -> dict:
         },
         "owner": task.get("owner", "unknown"),
         "ai_answer": task.get("ai_answer"),
-         "comments": task.get("comments",[]),
+          "comments": [
+            serialize_comment(c) for c in task.get("comments", [])
+        ],
         "upvotes": task.get("upvotes", 0),
         "created_at": task.get("created_at") or datetime.now().isoformat(),
     }
@@ -35,7 +39,7 @@ def get_all_task(search: Optional[str] = None, skip: int = 0, limit: int = 10):
     if search:
         query = {"$text": {"$search": search}}  # search in question.text
 
-    cursor = task_collection.find(query).skip(skip).limit(limit)
+    cursor = task_collection.find(query) .sort("created_at", -1).skip(skip).limit(limit)
     return [serialize_task(task) for task in cursor]
 
 
@@ -115,14 +119,38 @@ def create_user(new_user : dict):
     return user_serializer(inserted_user)
 
 
-def mock_ai_answer(content: str):
-    if not content:
-        return "Mock AI could not generate an answer."
-    return f"Mock AI Answer: Fake response for — '{content[:50]}'"
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+from openai import OpenAI
+
+client = OpenAI()
+
+def ai_answer(content: str):
+    
+    try:
+        print("🔥 AI FUNCTION HIT")
+        res = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You summarize posts briefly."},
+                {"role": "user", "content": f"Summarize this in 2–3 lines:\n\n{content}"}
+            ],
+            temperature=0.3
+        )
+        return res.choices[0].message.content.strip()
+
+    except Exception as e:
+        print("AI ERROR:", e)
+        return f"Mock fallback: {content[:50]}"
+
+
 
 def search_users_by_query(query: str, skip: int = 0, limit: int = 10):
     results = user_collection.find(
-        {"name": {"$regex": query, "$options": "i"}}  # case-insensitive search
+        {"name": {"$regex": query, "$options": "i"}}  
     ).skip(skip).limit(limit)
 
     return [user_serializer(user) for user in results]
