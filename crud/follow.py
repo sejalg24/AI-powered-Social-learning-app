@@ -9,11 +9,10 @@ def follow_user(current_user: str, target_user: str):
     if not current or not target:
         return None
 
-    # CHECK IF ALREADY FOLLOWING
     is_following = target_user in current.get("following", [])
 
     if is_following:
-        # UNFOLLOW
+      
         user_collection.update_one(
             {"name": current_user},
             {"$pull": {"following": target_user}}
@@ -23,7 +22,7 @@ def follow_user(current_user: str, target_user: str):
             {"$pull": {"followers": current_user}}
         )
     else:
-        # FOLLOW
+      
         user_collection.update_one(
             {"name": current_user},
             {"$addToSet": {"following": target_user}}
@@ -33,7 +32,6 @@ def follow_user(current_user: str, target_user: str):
             {"$addToSet": {"followers": current_user}}
         )
 
-    # FETCH UPDATED DATA
     updated_current = user_collection.find_one({"name": current_user})
     updated_target = user_collection.find_one({"name": target_user})
 
