@@ -1,14 +1,14 @@
 import { useState, useRef } from "react";
 import { Image as ImageIcon, Video, X, Plus, Send } from "lucide-react";
 import api from "../api";
-
+import { NavLink, useNavigate } from "react-router-dom";
 const CreatePostFloating = () => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-
+  const navigate= useNavigate();
   // Hidden inputs ke liye refs
   const imageInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
@@ -27,7 +27,7 @@ const CreatePostFloating = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
       handleClose();
-      window.location.reload();
+      navigate('/');
     } catch (err) {
       console.error(err);
       alert("Failed to create post");
