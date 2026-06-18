@@ -10,7 +10,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[
          "http://localhost:5173",
-        "https://your-frontend-domain.com"
+        "https://ai-powered-social-learning-app.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
