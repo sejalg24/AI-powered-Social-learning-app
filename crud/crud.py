@@ -160,47 +160,53 @@ def create_user(new_user : dict):
     return user_serializer(inserted_user)
 
 
-from dotenv import load_dotenv
+
 import os
-
-load_dotenv()
-
 import requests
-import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
 def ai_answer(content: str):
-    try:
-        print("🔥 AI FUNCTION HIT")
+    print("🔥 AI FUNCTION HIT (GROQ)")
+    
+    API_URL = "https://api.groq.com/openai/v1/chat/completions"
+    api_key = os.getenv('GROQ_API_KEY')
+    
+    if not api_key:
+        return "System configuration error: Missing API Key."
 
-        API_URL = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct"
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json"
+    }
 
-        headers = {
-            "Authorization": f"Bearer {os.getenv('HF_API_KEY')}"
-        }
-
-        res = requests.post(
-            API_URL,
-            headers=headers,
-            json={
-                "inputs": f"Summarize this in 2–3 lines:\n\n{content}"
+    payload = {
+       "model": "llama-3.3-70b-versatile", # You can also use "llama3-8b-8192"
+        "messages": [
+            {
+                "role": "system", 
+                "content": "You are a helpful assistant. Summarize the user's text in 2-3 lines."
+            },
+            {
+                "role": "user", 
+                "content": content
             }
-        )
+        ],
+        "temperature": 0.5,
+        "max_tokens": 150
+    }
+
+    try:
+        res = requests.post(API_URL, headers=headers, json=payload, timeout=10)
+        res.raise_for_status() 
 
         result = res.json()
-
-        if isinstance(result, list):
-            return result[0]["generated_text"].strip()
-
-        return str(result)
+        return result["choices"][0]["message"]["content"].strip()
 
     except Exception as e:
-        print("AI ERROR:", e)
+        print("AI FATAL ERROR:", e)
         return f"Mock fallback: {content[:50]}"
-
-
 
 def search_users_by_query(query: str, skip: int = 0, limit: int = 10):
     results = user_collection.find(
