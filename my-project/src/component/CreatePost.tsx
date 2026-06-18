@@ -27,7 +27,7 @@ const CreatePostFloating = () => {
         headers: { "Content-Type": "multipart/form-data" },
       });
       handleClose();
-      navigate('/');
+      navigate(0);
     } catch (err) {
       console.error(err);
       alert("Failed to create post");
