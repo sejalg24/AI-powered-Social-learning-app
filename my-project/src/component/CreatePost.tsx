@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { Image as ImageIcon, Video, X, Plus, Send } from "lucide-react";
 import api from "../api";
-import { NavLink, useNavigate } from "react-router-dom";
+import {  useNavigate } from "react-router-dom";
 const CreatePostFloating = () => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
