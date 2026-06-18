@@ -165,23 +165,36 @@ import os
 
 load_dotenv()
 
-from openai import OpenAI
+import requests
+import os
+from dotenv import load_dotenv
 
-client = OpenAI()
+load_dotenv()
 
 def ai_answer(content: str):
-    
     try:
         print("🔥 AI FUNCTION HIT")
-        res = client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": "You summarize posts briefly."},
-                {"role": "user", "content": f"Summarize this in 2–3 lines:\n\n{content}"}
-            ],
-            temperature=0.3
+
+        API_URL = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct"
+
+        headers = {
+            "Authorization": f"Bearer {os.getenv('HF_API_KEY')}"
+        }
+
+        res = requests.post(
+            API_URL,
+            headers=headers,
+            json={
+                "inputs": f"Summarize this in 2–3 lines:\n\n{content}"
+            }
         )
-        return res.choices[0].message.content.strip()
+
+        result = res.json()
+
+        if isinstance(result, list):
+            return result[0]["generated_text"].strip()
+
+        return str(result)
 
     except Exception as e:
         print("AI ERROR:", e)

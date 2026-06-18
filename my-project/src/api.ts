@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "https://ai-powered-social-learning-app.onrender.com",
+  baseURL: "https://ai-powered-social-learning-app.vercel.app",
 });
 
 // attach token
