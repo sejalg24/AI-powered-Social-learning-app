@@ -28,7 +28,16 @@ const UserProfilePage = () => {
       prev.map((task) => (task.id === updatedTask.id ? updatedTask : task))
     );
   };
+ const handleTaskDelete = async (taskId: string) => {
+  try {
+    await api.delete(`/task/${taskId}`);
 
+    // remove from UI
+    setPosts((prev) => prev.filter((task) => task.id !== taskId));
+  } catch (error) {
+    console.error("Delete failed:", error);
+  }
+};
   const fetchUserPosts = async () => {
     try {
       const res = await api.get(`/task/user/${user_name}`);
@@ -168,7 +177,7 @@ const UserProfilePage = () => {
               {posts.map((task) => (
                 <div key={task.id} className="group transition-all duration-300 hover:-translate-y-1">
                   <div className="bg-white rounded-3xl shadow-xl shadow-indigo-100/50 overflow-hidden ring-1 ring-slate-100">
-                    <Post task={task} onTaskUpdate={handleTaskUpdate} />
+                    <Post task={task} onTaskUpdate={handleTaskUpdate} onTaskDelete={handleTaskDelete} />
                   </div>
                 </div>
               ))}

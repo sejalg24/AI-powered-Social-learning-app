@@ -2,12 +2,11 @@ import React, { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FaHome,
-  FaBookmark,
-  FaUsers,
-  FaChartLine,
+ 
+
   FaRegUserCircle,
   FaSignOutAlt,
-  FaCog,
+
   FaSearch,
   FaBars,
   FaTimes,
