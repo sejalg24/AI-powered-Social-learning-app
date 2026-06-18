@@ -9,15 +9,13 @@ from auth.oauth import get_current_user, TokenData
 from typing import Optional
 import shutil
 import os
-import redis;
-
-
-redis_client = redis.Redis(
-    host="localhost",
-    port=6379,
-    db=0,
-    decode_responses=True
-)
+from fastapi.encoders import jsonable_encoder
+import cloudinary
+import cloudinary.uploader
+from dotenv import load_dotenv
+load_dotenv()
+import json
+from config.redis_client import redis_client
 
 os.makedirs("uploads/images", exist_ok=True)
 os.makedirs("uploads/videos", exist_ok=True)
@@ -29,9 +27,33 @@ router = APIRouter(prefix= "/task" ,tags= ["Tasks"])
 def read_owner_tasks(current_user: Annotated[TokenData, Depends(get_current_user)]):
     return get_all_ownertask(current_user.name)
 
-@router.get("/", response_model = List[TaskResponse])
-def read_tasks(current_user: Annotated[TokenData, Depends(get_current_user)], search: Optional[str] = Query(None), skip: int = 0,limit: int = 10):
-    return get_all_task(search=search, skip=skip, limit=limit)
+@router.get("/", response_model=List[TaskResponse])
+def read_tasks(
+    current_user: Annotated[TokenData, Depends(get_current_user)],
+    search: Optional[str] = Query(None),
+    skip: int = 0,
+    limit: int = 10
+):
+    cache_key = f"feed:{search or 'all'}:{skip}:{limit}"
+    print("CACHE KEY =>", cache_key)
+    cached = redis_client.get(cache_key)
+    if cached:
+        print("🔥 REDIS WORKING")
+        return json.loads(cached)
+    
+    else:
+     print("❌ REDIS MISS")
+    tasks = get_all_task(search=search, skip=skip, limit=limit)
+
+    safe_tasks = jsonable_encoder(tasks)
+
+    redis_client.setex(
+        cache_key,
+        30, 
+        json.dumps(safe_tasks)
+    )
+
+    return tasks
 
 @router.get("/user/{user_name}", response_model = List[TaskResponse])
 def read_user_tasks(user_name:str, current_user: Annotated[TokenData, Depends(get_current_user)]):
@@ -60,16 +82,19 @@ async def create_tasks(
     video_url = None
 
     if image:
-        img_path = f"uploads/{image.filename}"
-        with open(img_path, "wb") as buffer:
-            shutil.copyfileobj(image.file, buffer)
-        image_url = f"/uploads/{image.filename}"
+        result = cloudinary.uploader.upload(
+            image.file,
+            folder="social-learning/images"
+        )
+        image_url = result["secure_url"]
 
     if video:
-        vid_path = f"uploads/{video.filename}"
-        with open(vid_path, "wb") as buffer:
-            shutil.copyfileobj(video.file, buffer)
-        video_url = f"/uploads/{video.filename}"
+        result = cloudinary.uploader.upload(
+            video.file,
+            resource_type="video",
+            folder="social-learning/videos"
+        )
+        video_url = result["secure_url"]
 
     question_dict = {
         "text": text,
@@ -81,14 +106,22 @@ async def create_tasks(
         "upvotes": 0,
         "comments": []
     }
+
     return create_task(question_dict)
 
+@router.put("/{task_id}/upvote", response_model=TaskResponse)
+def update_upvotes(
+    task_id: str,
+    current_user: Annotated[TokenData, Depends(get_current_user)]
+):
+    updated = update_upvote(task_id, current_user.name)
 
-@router.put("/{task_id}/upvote")
-def update_upvotes(task_id: str):
-    updated = update_upvote(task_id)
     if not updated:
-        raise HTTPException(status_code=404, detail = "task not found")
+        raise HTTPException(
+            status_code=404,
+            detail="task not found"
+        )
+
     return updated
 
 @router.put("/{task_id}/comment", response_model = List[Comment] )
@@ -125,9 +158,16 @@ def update_tasks(task_id : str, question: QuestionBase):
     return updated
 
 @router.delete("/{task_id}")
-def delete_tasks(task_id : str):
-    deleted_count = delete_task(task_id)
-    if deleted_count == 0:
-        raise HTTPException(status_code=404, detail="Task not found")
+def delete_tasks(
+    task_id: str,
+    current_user: Annotated[TokenData, Depends(get_current_user)]
+):
+    deleted = delete_task(task_id, current_user.name)
+
+    if deleted == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="Task not found"
+        )
 
     return {"message": "Task deleted successfully"}

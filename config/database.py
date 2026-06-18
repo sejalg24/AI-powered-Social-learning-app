@@ -1,7 +1,12 @@
 from pymongo import MongoClient
+import os
+from dotenv import load_dotenv
 
-uri = "mongodb+srv://sejal2208:sejal@cluster0.r70no8p.mongodb.net/?appName=Cluster0"
-client = MongoClient(uri)
+load_dotenv()
+
+
+MONGO_URI = os.getenv("MONGO_URI")
+client = MongoClient(MONGO_URI)
 
 try:
     client.admin.command("ping")
@@ -13,7 +18,7 @@ db = client["taskdb"]
 
 task_collection = db["tasks"]
 user_collection = db["user"]
-
+upvote_collection = db["upvotes"]
 
 task_collection.create_index([("text", "text")])
 

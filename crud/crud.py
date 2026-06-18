@@ -1,6 +1,6 @@
 from bson import ObjectId
 from models.task import PostCreate, Token
-from config.database import task_collection, user_collection
+from config.database import task_collection, user_collection,upvote_collection
 from models.task import User
 from passlib.context import CryptContext
 from datetime import datetime, timedelta, timezone
@@ -8,7 +8,7 @@ from auth.auth import *
 from fastapi.security import OAuth2PasswordRequestForm
 from crud.comment import *
 from typing import Optional
-
+from fastapi import HTTPException   
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -59,18 +59,59 @@ def create_task(question_data: dict):
    result = task_collection.insert_one(question_data)
    return get_task(str(result.inserted_id))
 
-def update_upvote(task_id: str):
-      task_collection.update_one({"_id" : ObjectId(task_id)}, {"$inc": {"upvotes": 1}})
-      return get_task(task_id)
+def update_upvote(task_id: str, user_id: str):
+
+    existing = upvote_collection.find_one({
+        "task_id": task_id,
+        "user_id": user_id
+    })
+
+    if existing:
+        # Remove existing upvote
+        upvote_collection.delete_one({
+            "task_id": task_id,
+            "user_id": user_id
+        })
+
+        task_collection.update_one(
+            {"_id": ObjectId(task_id)},
+            {"$inc": {"upvotes": -1}}
+        )
+
+    else:
+        # Add upvote
+        upvote_collection.insert_one({
+            "task_id": task_id,
+            "user_id": user_id
+        })
+
+        task_collection.update_one(
+            {"_id": ObjectId(task_id)},
+            {"$inc": {"upvotes": 1}}
+        )
+
+    return get_task(task_id)
 
 def update_task(task_id : str, task :PostCreate):
     task_collection.update_one({"_id" : ObjectId(task_id)}, { "$set" :task.dict()})
     return get_task(task_id)
 
-def delete_task(task_id : str):
-    result = task_collection.delete_one({"_id" : ObjectId(task_id)})
-    return result.deleted_count
+def delete_task(task_id: str, username: str):
 
+    task = task_collection.find_one({"_id": ObjectId(task_id)})
+
+    if not task:
+        return None
+
+    if task["owner"] != username:
+        return -1
+
+    upvote_collection.delete_many({"task_id": task_id})
+
+    result = task_collection.delete_one({"_id": ObjectId(task_id)})
+
+    return result.deleted_count
+    
 def hash_password(password : str):
     return pwd_context.hash(password[:72])
 
