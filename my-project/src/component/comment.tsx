@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Reply from "./reply";
 
 interface CommentProps {
@@ -15,19 +16,25 @@ interface CommentProps {
 const Comment = ({ taskId, comment, onCommentUpdate }: CommentProps) => {
   return (
     <li className="list-none group">
-      <div className="flex items-start gap-2 sm:gap-3">
+      <div className="flex items-start gap-2.5 sm:gap-3">
         {/* Avatar */}
-        <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs sm:text-sm border border-white shadow-sm">
+        <Link
+          to={`/user/${encodeURIComponent(comment.user_id)}`}
+          className="flex-shrink-0 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs sm:text-sm border border-white shadow-sm hover:scale-105 transition-transform"
+        >
           {comment.user_id.charAt(0).toUpperCase()}
-        </div>
+        </Link>
 
         <div className="flex-1 min-w-0">
           {/* Comment Bubble */}
-          <div className="bg-white border border-slate-100 rounded-2xl rounded-tl-none shadow-sm px-3 py-2 sm:px-4 sm:py-3 w-fit max-w-full">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 mb-1">
-              <span className="font-bold text-indigo-600 text-xs sm:text-sm hover:underline cursor-pointer break-all">
+          <div className="bg-white border border-slate-100 rounded-2xl rounded-tl-none shadow-sm px-3.5 py-2.5 sm:px-4 sm:py-3 w-fit max-w-full">
+            <div className="flex flex-wrap items-center gap-2 mb-1">
+              <Link
+                to={`/user/${encodeURIComponent(comment.user_id)}`}
+                className="font-bold text-indigo-600 text-xs sm:text-sm hover:underline break-all"
+              >
                 {comment.user_id}
-              </span>
+              </Link>
 
               <span className="text-[10px] sm:text-xs font-medium text-slate-400">
                 {new Date(comment.created_at).toLocaleTimeString([], {
@@ -37,17 +44,15 @@ const Comment = ({ taskId, comment, onCommentUpdate }: CommentProps) => {
               </span>
             </div>
 
-            <p className="text-slate-700 text-sm sm:text-[15px] leading-relaxed break-words">
+            <p className="text-slate-700 text-sm leading-relaxed break-words">
               {comment.content || (
-                <span className="text-slate-300 italic">
-                  No text provided
-                </span>
+                <span className="text-slate-300 italic">No text provided</span>
               )}
             </p>
           </div>
 
           {/* Reply Section */}
-          <div className="mt-2 ml-1 sm:ml-3">
+          <div className="mt-2 ml-1 sm:ml-2">
             <Reply
               taskId={taskId}
               commentId={comment.id}

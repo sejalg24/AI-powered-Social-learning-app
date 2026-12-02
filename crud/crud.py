@@ -9,7 +9,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from crud.comment import *
 from typing import Optional
 from fastapi import HTTPException   
-
+import time
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto") 
@@ -141,17 +141,39 @@ def get_my_user(user_name:str):
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
 
-def get_user(new_user : OAuth2PasswordRequestForm):
-    user= user_collection.find_one({"name" : new_user.username})
-    if not user :
+import time
+
+def get_user(new_user: OAuth2PasswordRequestForm):
+    start = time.time()
+
+    user = user_collection.find_one({"name": new_user.username})
+    print("MongoDB:", time.time() - start)
+
+    if not user:
         return None
-    if not verify_password(new_user.password, user["password"]) :
+
+    start = time.time()
+
+    if not verify_password(new_user.password, user["password"]):
         return None
+
+    print("Password:", time.time() - start)
+
+    start = time.time()
+
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+
     access_token = create_access_token(
-        data={"sub": new_user.username}, expires_delta=access_token_expires
+        data={"sub": new_user.username},
+        expires_delta=access_token_expires
     )
-    return Token(access_token=access_token, token_type="bearer")
+
+    print("JWT:", time.time() - start)
+
+    return Token(
+        access_token=access_token,
+        token_type="bearer"
+    )
 
 def create_user(new_user : dict):
     new_user["password"] = hash_password(new_user["password"])
